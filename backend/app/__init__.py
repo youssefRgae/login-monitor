@@ -44,7 +44,10 @@ def create_app(overrides=None):
     if overrides:
         app.config.update(overrides)
     if 'SESSION_COOKIE_SECURE' not in (overrides or {}):
-        app.config['SESSION_COOKIE_SECURE'] = not app.debug
+        # Secure by default outside debug. Set SESSION_COOKIE_SECURE=0 only for plain-HTTP
+        # lab setups such as the Stage 1 VM on http://localhost:8080.
+        configured = os.environ.get('SESSION_COOKIE_SECURE', '').strip()
+        app.config['SESSION_COOKIE_SECURE'] = configured != '0' if configured else not app.debug
     if not app.secret_key:
         raise RuntimeError('Set SECRET_KEY before starting Login Monitor.')
     if not app.config['DB_OPTIONS'].get('dbname'):
@@ -84,13 +87,25 @@ def create_app(overrides=None):
         response.content_type = 'application/json'
         return response
 
-    @app.get('/api/health')
-    def health():
+    def database_ready():
         try:
             with connection() as db:
                 db.execute('SELECT 1').fetchone()
         except OperationalError:
+            return False
+        return True
+
+    @app.get('/api/health')
+    def health():
+        if not database_ready():
             return jsonify(status='unavailable', database='unavailable'), 503
         return jsonify(status='ok', database='ok')
+
+    @app.get('/readyz')
+    def readyz():
+        """Readiness probe for Nginx checks, Kubernetes and the startup-time measurement."""
+        if not database_ready():
+            return jsonify(status='not ready'), 503
+        return jsonify(status='ready')
 
     return app

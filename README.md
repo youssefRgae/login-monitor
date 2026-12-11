@@ -132,9 +132,17 @@ Gunicorn does not run on Windows, so it is only in the production requirements:
 python3 -m pip install -r backend/requirements-prod.txt
 ```
 
-The WSGI entry point is `backend.wsgi:app`. The later VM stage will use HTTPS
-through Nginx and the same-origin `/api` path. Docker, Kubernetes and hybrid
-deployment are scheduled for later stages.
+The WSGI entry point is `backend.wsgi:app`. Nginx serves the built frontend and
+proxies `/api` and `/readyz` to Gunicorn on the same origin.
+
+- `GET /readyz` returns `200 {"status": "ready"}` once the database answers, and
+  `503` otherwise. Use it for health checks, the Kubernetes readiness probe and
+  the startup-time measurement.
+- The session cookie is `Secure` by default outside debug mode, so it is only sent
+  over HTTPS. The Stage 1 VM is reached on plain `http://localhost:8080`, so set
+  `SESSION_COOKIE_SECURE=0` in that VM's `.env`. Leave it unset wherever HTTPS is used.
+
+Docker, Kubernetes and hybrid deployment are scheduled for later stages.
 
 ## Changing dependencies
 
