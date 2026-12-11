@@ -7,10 +7,12 @@ export function useSignInBlocks() {
   return useQuery({ queryKey, queryFn: fetchSignInBlocks })
 }
 
-export function useChangeSignInBlocks() {
+export function useAddSignInBlock() {
   const queryClient = useQueryClient()
-  const refresh = () => queryClient.invalidateQueries({ queryKey })
-  const add = useMutation({ mutationFn: addSignInBlock, onSuccess: refresh })
-  const remove = useMutation({ mutationFn: removeSignInBlock, onSuccess: refresh })
-  return { add, remove }
+  return useMutation({ mutationFn: addSignInBlock, onSuccess: () => queryClient.invalidateQueries({ queryKey }) })
+}
+
+export function useRemoveSignInBlock() {
+  const queryClient = useQueryClient()
+  return useMutation({ mutationFn: removeSignInBlock, onSuccess: () => queryClient.invalidateQueries({ queryKey }) })
 }

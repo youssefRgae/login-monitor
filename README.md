@@ -50,6 +50,25 @@ npm.cmd run dev
 
 Open the address Vite prints, usually http://localhost:5173. Stop it with Ctrl+C.
 
+### Try the demo
+
+| Page | Address |
+| --- | --- |
+| University portal | `/` |
+| Student Information System | `/sis/sign-in`, then `/sis/account` |
+| Learning Management System | `/lms/sign-in`, then `/lms/account` |
+| Login Monitor (administrator) | `/admin`, then `/dashboard` |
+
+Sign in to the SIS or LMS as `student01` to `student28` with the password
+`Campus@2026`. All accounts and records are synthetic. Every attempt, successful or
+not, appears in the Activity Feed straight away, also in another open tab. Five
+wrong passwords on one account within ten minutes flag the fifth attempt. Blocks
+added under **Settings → Sign-in blocks** apply to both systems. Open **Demo
+accounts** under a sign-in form to change the demo source IP address.
+
+The demo keeps these attempts in browser storage. To start over, clear the site
+data for localhost in the browser.
+
 In **Settings**, the detection rule defaults to five failures in ten minutes. The
 demo saves the rule in browser storage and re-evaluates its synthetic event log
 when the rule changes. The administrator display profile is under **Settings →

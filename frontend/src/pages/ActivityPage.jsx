@@ -3,7 +3,7 @@ import { useLayoutEffect, useRef } from 'react'
 import { useSearchParams } from 'react-router'
 import { useEvents } from '../api/useEvents.js'
 import { EmptyState, EventDetailsButton, EventResult, EventTime, FlagStatus, QueryState } from '../components/dashboard/DashboardParts.jsx'
-import { FlagBlockLink } from '../components/dashboard/FlagBlockLink.jsx'
+import { FlagBlockButton } from '../components/dashboard/FlagBlockButton.jsx'
 import { SYSTEM_NAMES } from '../data/monitoredSystems.js'
 import { matchesFilters } from '../lib/activity.js'
 import { formatNumber } from '../lib/format.js'
@@ -115,7 +115,7 @@ export default function ActivityPage() {
                     <td>
                       <div className="dash-feed-actions">
                         <FlagStatus flagged={event.flagged} />
-                        {event.flagged && <FlagBlockLink event={event} />}
+                        {event.flagged && <FlagBlockButton event={event} />}
                       </div>
                     </td>
                   </tr>

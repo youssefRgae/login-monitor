@@ -1,4 +1,4 @@
-import { ArrowRight, ChevronRight, Menu, Search } from 'lucide-react'
+import { ArrowRight, ChevronRight, Menu, Search, ShieldCheck, X } from 'lucide-react'
 import { Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Link, matchPath, Outlet, useLocation, useNavigate, useSearchParams } from 'react-router'
 import { usesSyntheticData } from '../api/events.js'
@@ -6,6 +6,7 @@ import { useDetectionRule } from '../api/useDetectionRule.js'
 import { useEvents } from '../api/useEvents.js'
 import { DashboardSidebar } from '../components/dashboard/DashboardSidebar.jsx'
 import { EventDetailsDialog } from '../components/dashboard/EventDetailsDialog.jsx'
+import { FlagBlockDialog } from '../components/dashboard/FlagBlockDialog.jsx'
 import { ADMIN_PROFILE_KEY, readAdminProfile } from '../lib/adminProfile.js'
 import './dashboard.css'
 import { administratorPage, dashboardItems, SETTINGS_PATH, signInBlocksPage } from './dashboardNavigation.js'
@@ -16,6 +17,8 @@ export default function DashboardLayout() {
   const [searchParams] = useSearchParams()
   const [collapsed, setCollapsed] = useState(false)
   const [inspection, setInspection] = useState(null)
+  const [blockRequest, setBlockRequest] = useState(null)
+  const [blockedTarget, setBlockedTarget] = useState('')
   const [adminProfile, setAdminProfile] = useState(readAdminProfile)
   const drawer = useRef(null)
   const title = useRef(null)
@@ -80,6 +83,11 @@ export default function DashboardLayout() {
     setAdminProfile(profile)
   }
 
+  function confirmSignInBlock(event, keyboard) {
+    setBlockedTarget('')
+    setBlockRequest((previous) => ({ event, keyboard, id: (previous?.id ?? 0) + 1 }))
+  }
+
   return (
     <div className="dash-shell" data-collapsed={collapsed}>
       <a className="dash-skip" href="#dashboard-main">Skip to main content</a>
@@ -93,6 +101,15 @@ export default function DashboardLayout() {
         <DashboardSidebar onClose={closeDrawer} flagCount={flagCount} adminProfile={adminProfile} />
       </dialog>
       <EventDetailsDialog inspection={inspection} events={data ?? []} now={dataUpdatedAt} rule={rule} />
+      <FlagBlockDialog request={blockRequest} onBlocked={setBlockedTarget} />
+      <p role="status" className="sr-only">{blockedTarget && `Sign-in blocked for ${blockedTarget}.`}</p>
+      {blockedTarget && (
+        <div className="dash-block-feedback">
+          <ShieldCheck size={18} aria-hidden="true" />
+          <p aria-hidden="true">Sign-in blocked for <strong dir="auto">{blockedTarget}</strong>.</p>
+          <button type="button" className="dash-icon-button" aria-label="Dismiss block notification" onClick={() => setBlockedTarget('')}><X size={16} aria-hidden="true" /></button>
+        </div>
+      )}
 
       <div className="dash-main">
         <header className="dash-topbar">
@@ -130,7 +147,7 @@ export default function DashboardLayout() {
             )}
           </header>
           <Suspense fallback={<p role="status" className="sr-only">Loading {page.name}…</p>}>
-            <Outlet context={{ inspectEvent: setInspection, adminProfile, saveAdminProfile }} />
+            <Outlet context={{ inspectEvent: setInspection, confirmSignInBlock, adminProfile, saveAdminProfile }} />
           </Suspense>
         </main>
       </div>

@@ -52,7 +52,7 @@ export function DashboardSidebar({ collapsed = false, onCollapse, onClose, flagC
             <Pencil className="dash-profile-edit" size={15} aria-hidden="true" />
           </Link>
         </div>
-        <Link to="/" onClick={onClose} className="dash-nav-link" aria-label="Sign out" title={collapsed ? 'Sign out' : undefined}>
+        <Link to="/admin" onClick={onClose} className="dash-nav-link" aria-label="Sign out" title={collapsed ? 'Sign out' : undefined}>
           <LogOut size={18} strokeWidth={1.8} aria-hidden="true" />
           <span className="dash-nav-label">Sign out</span>
         </Link>

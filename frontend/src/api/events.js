@@ -1,10 +1,11 @@
 import { generateMockEvents, MOCK_USERNAMES } from '../data/mockEvents.js'
-import { DEFAULT_DETECTION_RULE } from '../data/flagRule.js'
+import { applyFlagRule, DEFAULT_DETECTION_RULE } from '../data/flagRule.js'
 import { SYSTEM_NAMES } from '../data/monitoredSystems.js'
+import { readDemoEvents } from './demoEvents.js'
 
 /**
  * Switch to the Flask endpoints with VITE_EVENTS_SOURCE=api.
- * GET /api/events returns { id?, username, source_ip, occurred_at, result, flagged, system? }[].
+ * GET /api/events returns { id?, username, source_ip, occurred_at, result, flagged, system?, failure_reason? }[].
  * system is LMS or SIS. Older records may omit it.
  * Flagged records can include a detection_rule snapshot to retain their original threshold and window.
  * GET /api/accounts returns { username, last_sign_in, failure_count, flagged }[]
@@ -30,7 +31,18 @@ function mockData(rule = DEFAULT_DETECTION_RULE) {
   if (mockSnapshot?.rule.failureThreshold === rule.failureThreshold && mockSnapshot.rule.windowMinutes === rule.windowMinutes) return mockSnapshot
 
   const capturedAt = mockSnapshot?.capturedAt ?? Date.now()
-  const events = generateMockEvents(capturedAt, rule)
+  mockSnapshot = { capturedAt, rule, events: generateMockEvents(capturedAt, rule) }
+  return mockSnapshot
+}
+
+/** Synthetic history plus attempts made on the demo SIS and LMS, flagged together. */
+function demoEvents(rule = DEFAULT_DETECTION_RULE) {
+  const synthetic = mockData(rule).events
+  const live = readDemoEvents()
+  return live.length ? applyFlagRule([...synthetic, ...live], rule) : synthetic
+}
+
+function demoAccounts(events) {
   const accounts = new Map(MOCK_USERNAMES.map((username) => [username, {
     username,
     last_sign_in: null,
@@ -40,17 +52,22 @@ function mockData(rule = DEFAULT_DETECTION_RULE) {
 
   for (const event of events) {
     const account = accounts.get(event.username)
-    if (event.result === 'success') account.last_sign_in = event.occurred_at
+    if (!account) continue
+    if (event.result === 'success' && (!account.last_sign_in || event.occurred_at > account.last_sign_in)) account.last_sign_in = event.occurred_at
     if (event.result === 'failure') account.failure_count += 1
     if (event.flagged) account.flagged = true
   }
+  return [...accounts.values()]
+}
 
-  mockSnapshot = { capturedAt, rule, events, accounts: [...accounts.values()] }
-  return mockSnapshot
+/** Every demo attempt for one account and system, for the SIS and LMS account pages. */
+export function demoSignInHistory(username, system) {
+  const synthetic = mockSnapshot?.events ?? generateMockEvents(Date.now())
+  return [...synthetic, ...readDemoEvents()].filter((e) => e.username === username && e.system === system)
 }
 
 export async function fetchEvents({ signal, rule } = {}) {
-  if (!USE_API) return mockData(rule).events
+  if (!USE_API) return demoEvents(rule)
 
   const events = await get('/api/events', signal)
   return events.map((event, index) => {
@@ -64,5 +81,5 @@ export async function fetchEvents({ signal, rule } = {}) {
 }
 
 export async function fetchAccounts({ signal, rule } = {}) {
-  return USE_API ? get('/api/accounts', signal) : mockData(rule).accounts
+  return USE_API ? get('/api/accounts', signal) : demoAccounts(demoEvents(rule))
 }

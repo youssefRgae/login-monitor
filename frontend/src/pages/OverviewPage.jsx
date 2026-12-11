@@ -4,7 +4,7 @@ import { useDetectionRule } from '../api/useDetectionRule.js'
 import { useEvents } from '../api/useEvents.js'
 import { AttemptsChart } from '../components/dashboard/AttemptsChart.jsx'
 import { EmptyState, EventDetailsButton, EventTime, QueryState } from '../components/dashboard/DashboardParts.jsx'
-import { FlagBlockLink } from '../components/dashboard/FlagBlockLink.jsx'
+import { FlagBlockButton } from '../components/dashboard/FlagBlockButton.jsx'
 import { describeDetectionRule } from '../data/flagRule.js'
 import { hourlyBuckets, recentEvents, summarize, topSources } from '../lib/activity.js'
 import { formatNumber, formatPercent } from '../lib/format.js'
@@ -81,7 +81,7 @@ function LatestFlags({ events, now }) {
                 </th>
                 <td className="dash-ip">{event.source_ip}</td>
                 <td><EventTime value={event.occurred_at} now={now} /></td>
-                <td><FlagBlockLink event={event} /></td>
+                <td><FlagBlockButton event={event} /></td>
               </tr>
             ))}
           </tbody>

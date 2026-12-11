@@ -1,0 +1,160 @@
+/*
+  University side of the demo: the portal and the two monitored systems.
+  Always light, whatever the Login Monitor theme is, like the real portals.
+  Colours come from the SU Tech logo: teal for the SIS, purple for the LMS,
+  coral as the shared accent. The shared tokens are overridden here so the
+  existing Field component works unchanged.
+*/
+.campus {
+  color-scheme: light;
+
+  --canvas: #ffffff;
+  --surface: #ffffff;
+  --field: #ffffff;
+  --ink: #22203a;
+  --ink-muted: #5c5970;
+  --line: #e3e1ea;
+  --field-border: #8d89a0;
+  --field-border-hover: #5c5970;
+  --accent: #1d7f89;
+  --accent-ring: rgb(29 127 137 / 0.26);
+  --coral: #dd6a52;
+  --danger: #ad3a26;
+  --danger-ring: rgb(221 106 82 / 0.3);
+  --flag-row: #fbefec;
+
+  --teal: #1d7f89;
+  --teal-deep: #0f4c54;
+  --teal-wash: #eaf4f5;
+  --purple: #57438b;
+  --purple-deep: #3a2a66;
+  --purple-wash: #f1eef8;
+  --soft: #f6f5f9;
+
+  min-height: 100dvh;
+  background: var(--canvas);
+  color: var(--ink);
+}
+
+/* Keep the page behind the university pages light in Login Monitor dark mode. */
+:root[data-theme]:has(.campus) {
+  color-scheme: light;
+  --canvas: #ffffff;
+}
+
+.campus-sis {
+  --primary: var(--teal-deep);
+  --primary-hover: #0b3f46;
+  --primary-press: #083238;
+  --on-primary: #ffffff;
+}
+
+.campus-lms {
+  --primary: var(--purple);
+  --primary-hover: #4a3879;
+  --primary-press: #3f2f68;
+  --on-primary: #ffffff;
+}
+
+/* Portal service tiles: one fully rounded corner, after the logo's shapes. */
+.campus-tile {
+  border-radius: 1.25rem 4.5rem 1.25rem 1.25rem;
+  transition: transform 180ms var(--ease-out-strong), box-shadow 180ms var(--ease-out-strong);
+}
+
+@media (hover: hover) {
+  .campus-tile:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 18px 40px -20px rgb(34 32 58 / 0.35);
+  }
+}
+
+.campus-tile-mark {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: clamp(4.5rem, 11vw, 7.5rem);
+  line-height: 0.82;
+  letter-spacing: -0.045em;
+}
+
+.campus-focus {
+  outline: none;
+}
+
+.campus-focus:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+.campus-panel {
+  border: 1px solid var(--line);
+  border-radius: 1rem;
+  background: var(--surface);
+}
+
+.campus-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+.campus-table th {
+  padding: 0.625rem 1rem;
+  border-bottom: 1px solid var(--line);
+  color: var(--ink-muted);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.campus-table td {
+  padding: 0.75rem 1rem;
+  border-bottom: 1px solid var(--line);
+  vertical-align: top;
+}
+
+.campus-table tr:last-child td {
+  border-bottom: 0;
+}
+
+.campus-progress {
+  height: 0.375rem;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--purple-wash);
+}
+
+.campus-progress > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--purple);
+}
+
+@media (max-width: 639px) {
+  .campus-table-stack thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+  }
+
+  .campus-table-stack tr {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 0.25rem 1rem;
+    padding: 0.875rem 1rem;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .campus-table-stack tr:last-child {
+    border-bottom: 0;
+  }
+
+  .campus-table-stack td {
+    padding: 0;
+    border: 0;
+  }
+}

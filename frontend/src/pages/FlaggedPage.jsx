@@ -4,7 +4,7 @@ import { useSearchParams } from 'react-router'
 import { useDetectionRule } from '../api/useDetectionRule.js'
 import { useEvents } from '../api/useEvents.js'
 import { EmptyState, EventTime, QueryState } from '../components/dashboard/DashboardParts.jsx'
-import { FlagBlockLink } from '../components/dashboard/FlagBlockLink.jsx'
+import { FlagBlockButton } from '../components/dashboard/FlagBlockButton.jsx'
 import { FlagEvidence } from '../components/dashboard/FlagEvidence.jsx'
 import { describeDetectionRule, getFlagEvidence } from '../data/flagRule.js'
 import { formatNumber } from '../lib/format.js'
@@ -55,7 +55,7 @@ export default function FlaggedPage() {
                       <FlagEvidence failures={eventEvidence?.failures ?? []} expectedFailures={eventEvidence?.rule.failureThreshold} now={now} flaggedEvent={event} />
                     </div>
                   </details>
-                  <FlagBlockLink event={event} />
+                  <FlagBlockButton event={event} />
                 </li>
               )
             })}

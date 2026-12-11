@@ -2,7 +2,7 @@ import { ShieldBan, ShieldCheck } from 'lucide-react'
 import { useRef, useState } from 'react'
 import { useSearchParams } from 'react-router'
 import { usesSyntheticData } from '../api/events.js'
-import { useChangeSignInBlocks, useSignInBlocks } from '../api/useSignInBlocks.js'
+import { useAddSignInBlock, useRemoveSignInBlock, useSignInBlocks } from '../api/useSignInBlocks.js'
 import { EmptyState, QueryState } from '../components/dashboard/DashboardParts.jsx'
 import { formatFull } from '../lib/format.js'
 import { findSignInBlock, normalizeBlockTarget } from '../lib/signInBlocks.js'
@@ -74,7 +74,8 @@ function BlockForm({ blocks, initialType, initialTarget, linkedTargets, add, inp
 export default function SignInBlocksPage() {
   const [params] = useSearchParams()
   const query = useSignInBlocks()
-  const { add, remove } = useChangeSignInBlocks()
+  const add = useAddSignInBlock()
+  const remove = useRemoveSignInBlock()
   const [notice, setNotice] = useState('')
   const [error, setError] = useState('')
   const input = useRef(null)

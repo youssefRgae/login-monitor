@@ -1,5 +1,6 @@
 import { lazy, Suspense } from 'react'
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router'
+import { useDemoDataSync } from './api/useCampus.js'
 import { SignInPage } from './pages/SignInPage.jsx'
 
 const DashboardLayout = lazy(() => import('./layouts/DashboardLayout.jsx'))
@@ -11,11 +12,33 @@ const SettingsPage = lazy(() => import('./pages/SettingsPage.jsx'))
 const AdministratorPage = lazy(() => import('./pages/AdministratorPage.jsx'))
 const SignInBlocksPage = lazy(() => import('./pages/SignInBlocksPage.jsx'))
 
+// The demo university: a portal and the two monitored systems.
+const PortalPage = lazy(() => import('./campus/PortalPage.jsx'))
+const CampusSignInPage = lazy(() => import('./campus/CampusSignInPage.jsx'))
+const SisAccountPage = lazy(() => import('./campus/SisAccountPage.jsx'))
+const LmsAccountPage = lazy(() => import('./campus/LmsAccountPage.jsx'))
+
+const campusFallback = <div className="min-h-dvh bg-white" />
+
+function Campus({ children }) {
+  return <Suspense fallback={campusFallback}>{children}</Suspense>
+}
+
 export default function App() {
+  useDemoDataSync()
+
   return (
     <BrowserRouter useTransitions={false}>
       <Routes>
-        <Route path="/" element={<SignInPage />} />
+        <Route path="/" element={<Campus><PortalPage /></Campus>} />
+        <Route path="/sis" element={<Navigate to="/sis/sign-in" replace />} />
+        <Route path="/sis/sign-in" element={<Campus><CampusSignInPage system="sis" /></Campus>} />
+        <Route path="/sis/account" element={<Campus><SisAccountPage /></Campus>} />
+        <Route path="/lms" element={<Navigate to="/lms/sign-in" replace />} />
+        <Route path="/lms/sign-in" element={<Campus><CampusSignInPage system="lms" /></Campus>} />
+        <Route path="/lms/account" element={<Campus><LmsAccountPage /></Campus>} />
+
+        <Route path="/admin" element={<SignInPage />} />
         {/* No auth guard yet: the dashboard is open while the backend is built. */}
         <Route
           path="/dashboard"

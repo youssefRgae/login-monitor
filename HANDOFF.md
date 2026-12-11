@@ -58,3 +58,56 @@ accounts, and removing one block still leaves any other matching block in effect
 Also verify that non-admins cannot read or modify the block list.
 
 The [README](README.md) contains the detection rule endpoint contract.
+
+## University systems (SIS and LMS)
+
+The portal at `/` links to two monitored systems. Each has one sign-in page and
+one account page. The demo checks credentials against
+`frontend/src/data/campusDirectory.js`, records each attempt in browser storage
+(`frontend/src/api/demoEvents.js`) and merges those attempts into the dashboard
+events, where the detection rule runs on them. All calls go through
+`frontend/src/api/campus.js`, which switches to Flask with `VITE_EVENTS_SOURCE=api`.
+
+`{system}` is `sis` or `lms`.
+
+| Method and endpoint | Request | Responses |
+| --- | --- | --- |
+| `POST /api/{system}/sign-in` | `{ "username": "student05", "password": "…" }` | `200` and a session cookie; `401` wrong username or password; `403` blocked account or IP |
+| `GET /api/{system}/me` | Session cookie for that system | `200` and the account record; `401` when signed out |
+| `POST /api/{system}/sign-out` | Session cookie | `204` |
+
+Keep `401` identical for an unknown username and a wrong password, so the page
+can't be used to find valid accounts. Record the real reason internally.
+
+`GET /api/{system}/me` returns the shape built by `findStudent()` in
+`campusDirectory.js`, plus the two sign-ins shown on the account page:
+
+```json
+{
+  "username": "student05",
+  "name": "Salma Tarek",
+  "studentId": "240110248",
+  "currentSignIn": { "occurred_at": "2026-12-11T20:44:00Z", "source_ip": "192.0.2.10" },
+  "previousSignIn": { "occurred_at": "2026-12-11T16:35:00Z", "source_ip": "10.20.12.52" }
+}
+```
+
+The SIS page also reads `program`, `track`, `level`, `status`, `advisor`, `email`,
+`cumulativeGpa`, `creditsCompleted`, `creditsRequired`, `courses`, `previous`,
+`termGpa` and `tuition`. The LMS page reads `courses`, `progress` and
+`recentGrades`. Its coursework and announcements still come from the frontend
+demo data.
+
+### Recording attempts
+
+Write every SIS and LMS sign-in attempt to `login_events` before responding, and
+run the detection rule on it. The proposal's table needs two more columns:
+
+| Column | Type | Values |
+| --- | --- | --- |
+| `system` | text, not null | `SIS` or `LMS` |
+| `failure_reason` | text, null on success | `wrong_password`, `unknown_account` or `blocked` |
+
+`GET /api/events` should return both fields. The event dialog in the dashboard
+shows `failure_reason` when it is present. Never store or log the submitted
+password.

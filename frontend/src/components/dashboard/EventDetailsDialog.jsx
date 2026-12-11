@@ -8,6 +8,12 @@ import { formatFull } from '../../lib/format.js'
 import { EventResult } from './DashboardParts.jsx'
 import { FlagEvidence } from './FlagEvidence.jsx'
 
+const FAILURE_REASONS = {
+  wrong_password: 'Wrong password',
+  unknown_account: 'Unknown username',
+  blocked: 'Blocked account or source IP',
+}
+
 export function EventDetailsDialog({ inspection, events, now, rule }) {
   const dialog = useRef(null)
   const event = inspection?.event
@@ -48,6 +54,7 @@ export function EventDetailsDialog({ inspection, events, now, rule }) {
             <div><dt>Source IP</dt><dd className="dash-ip">{event.source_ip}</dd></div>
             <div><dt>Time</dt><dd><time dateTime={event.occurred_at}>{formatFull(event.occurred_at)}</time></dd></div>
             <div><dt>Result</dt><dd><EventResult result={event.result} /></dd></div>
+            {FAILURE_REASONS[event.failure_reason] && <div><dt>Reason</dt><dd>{FAILURE_REASONS[event.failure_reason]}</dd></div>}
             <div><dt>Flag</dt><dd>{event.flagged ? <span className="dash-status dash-status-danger"><Flag size={13} aria-hidden="true" /> Flagged</span> : 'Clear'}</dd></div>
           </dl>
           {event.flagged && (
