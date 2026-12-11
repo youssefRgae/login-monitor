@@ -1,113 +1,168 @@
-@import "tailwindcss";
+@import 'tailwindcss';
 
+@custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
+
+/*
+  Login Monitor tokens. Brand colours come from the Elsewedy University deck:
+  purple #57438B (actions), teal #129AA6 (focus, small accents),
+  coral #F2735E (brand detail, validation accent). Dark mode lifts each one
+  so it keeps contrast on plum surfaces.
+*/
 :root {
-  --text: #6b6375;
-  --text-h: #08060d;
-  --bg: #fff;
-  --border: #e5e4e7;
-  --code-bg: #f4f3ec;
-  --accent: #aa3bff;
-  --accent-bg: rgba(170, 59, 255, 0.1);
-  --accent-border: rgba(170, 59, 255, 0.5);
-  --social-bg: rgba(244, 243, 236, 0.5);
-  --shadow:
-    rgba(0, 0, 0, 0.1) 0 10px 15px -3px, rgba(0, 0, 0, 0.05) 0 4px 6px -2px;
+  color-scheme: light;
 
-  --sans: system-ui, 'Segoe UI', Roboto, sans-serif;
-  --heading: system-ui, 'Segoe UI', Roboto, sans-serif;
-  --mono: ui-monospace, Consolas, monospace;
+  --canvas: #f8f5f0;
+  --surface: #ffffff;
+  --field: #fcfbfd;
+  --ink: #2b1f4f;
+  --ink-muted: #5f5677;
+  --line: #e6e0ea;
+  --field-border: #8a80a0;
+  --field-border-hover: #5f5677;
 
-  font: 18px/145% var(--sans);
-  letter-spacing: 0.18px;
-  color-scheme: light dark;
-  color: var(--text);
-  background: var(--bg);
-  font-synthesis: none;
-  text-rendering: optimizeLegibility;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
+  --primary: #57438b;
+  --primary-hover: #4a3879;
+  --primary-press: #3f2f68;
+  --on-primary: #ffffff;
 
-  @media (max-width: 1024px) {
-    font-size: 16px;
+  --accent: #129aa6;
+  --accent-ring: rgb(18 154 166 / 0.28);
+  --coral: #f2735e;
+  --danger: #b23a27;
+  --danger-ring: rgb(242 115 94 / 0.3);
+
+  --panel-shadow:
+    0 1px 2px rgb(43 31 79 / 0.04), 0 12px 32px -12px rgb(43 31 79 / 0.14);
+
+  /* Dashboard. Chart series validated with the dataviz palette checks. */
+  --series-success: #129aa6;
+  --series-failure: #f2735e;
+  --chart-grid: #ece7f0;
+  --chart-axis: #cfc7d9;
+  --chart-cursor: rgb(87 67 139 / 0.07);
+  --success-ink: #0b6f78;
+  --flag-row: rgb(242 115 94 / 0.07);
+  --flag-badge: rgb(242 115 94 / 0.14);
+  --row-hover: rgb(87 67 139 / 0.045);
+  --skeleton: #efebf2;
+}
+
+:root[data-theme='dark']:not(:has(.dash-shell, .dash-loading)) {
+  color-scheme: dark;
+
+  --canvas: #170f20;
+  --surface: #221830;
+  --field: #1b1327;
+  --ink: #f3eefa;
+  --ink-muted: #b9aecb;
+  --line: #36294a;
+  --field-border: #76698e;
+  --field-border-hover: #a79bbd;
+
+  --primary: #a08be0;
+  --primary-hover: #b3a1ea;
+  --primary-press: #8d77d3;
+  --on-primary: #170f20;
+
+  --accent: #3cc6d1;
+  --accent-ring: rgb(60 198 209 / 0.32);
+  --coral: #ff8d79;
+  --danger: #ff9f8d;
+  --danger-ring: rgb(255 141 121 / 0.28);
+
+  --panel-shadow:
+    0 1px 2px rgb(0 0 0 / 0.3), 0 16px 40px -16px rgb(0 0 0 / 0.6);
+
+  --series-success: #22acb7;
+  --series-failure: #ee6f5b;
+  --chart-grid: #2f2441;
+  --chart-axis: #4a3c60;
+  --chart-cursor: rgb(243 238 250 / 0.06);
+  --success-ink: #5fd0d9;
+  --flag-row: rgb(255 141 121 / 0.08);
+  --flag-badge: rgb(255 141 121 / 0.16);
+  --row-hover: rgb(243 238 250 / 0.04);
+  --skeleton: #2c2140;
+}
+
+:root:has(.dash-shell, .dash-loading) {
+  --canvas: #fff;
+  --field: #fff;
+}
+
+@theme inline {
+  --font-display: 'Bricolage Grotesque Variable', ui-sans-serif, system-ui,
+    sans-serif;
+  --font-sans: 'Instrument Sans Variable', ui-sans-serif, system-ui, sans-serif;
+
+  --color-canvas: var(--canvas);
+  --color-surface: var(--surface);
+  --color-field: var(--field);
+  --color-ink: var(--ink);
+  --color-ink-muted: var(--ink-muted);
+  --color-line: var(--line);
+  --color-field-border: var(--field-border);
+  --color-field-border-hover: var(--field-border-hover);
+  --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
+  --color-primary-press: var(--primary-press);
+  --color-on-primary: var(--on-primary);
+  --color-accent: var(--accent);
+  --color-accent-ring: var(--accent-ring);
+  --color-coral: var(--coral);
+  --color-danger: var(--danger);
+  --color-danger-ring: var(--danger-ring);
+
+  --color-series-success: var(--series-success);
+  --color-series-failure: var(--series-failure);
+  --color-success-ink: var(--success-ink);
+  --color-flag-row: var(--flag-row);
+  --color-flag-badge: var(--flag-badge);
+  --color-row-hover: var(--row-hover);
+  --color-skeleton: var(--skeleton);
+  --font-mono: ui-monospace, 'Cascadia Mono', Consolas, monospace;
+
+  --shadow-panel: var(--panel-shadow);
+  --ease-out-strong: cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+@layer base {
+  html {
+    background: var(--canvas);
+    color: var(--ink);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+    scrollbar-color: var(--field-border) transparent;
+  }
+
+  body {
+    margin: 0;
+    min-height: 100dvh;
+  }
+
+  ::selection {
+    background: color-mix(in oklab, var(--primary) 24%, transparent);
+    color: var(--ink);
+  }
+
+  input {
+    caret-color: var(--accent);
+  }
+
+  /* Swap theme instantly: no cross-fade on every token at once. */
+  .theme-switching,
+  .theme-switching * {
+    transition: none !important;
   }
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --text: #9ca3af;
-    --text-h: #f3f4f6;
-    --bg: #16171d;
-    --border: #2e303a;
-    --code-bg: #1f2028;
-    --accent: #c084fc;
-    --accent-bg: rgba(192, 132, 252, 0.15);
-    --accent-border: rgba(192, 132, 252, 0.5);
-    --social-bg: rgba(47, 48, 58, 0.5);
-    --shadow:
-      rgba(0, 0, 0, 0.4) 0 10px 15px -3px, rgba(0, 0, 0, 0.25) 0 4px 6px -2px;
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
   }
-
-  #social .button-icon {
-    filter: invert(1) brightness(2);
-  }
-}
-
-body {
-  margin: 0;
-}
-
-#root {
-  width: 1126px;
-  max-width: 100%;
-  margin: 0 auto;
-  text-align: center;
-  border-inline: 1px solid var(--border);
-  min-height: 100svh;
-  display: flex;
-  flex-direction: column;
-  box-sizing: border-box;
-}
-
-h1,
-h2 {
-  font-family: var(--heading);
-  font-weight: 500;
-  color: var(--text-h);
-}
-
-h1 {
-  font-size: 56px;
-  letter-spacing: -1.68px;
-  margin: 32px 0;
-  @media (max-width: 1024px) {
-    font-size: 36px;
-    margin: 20px 0;
-  }
-}
-h2 {
-  font-size: 24px;
-  line-height: 118%;
-  letter-spacing: -0.24px;
-  margin: 0 0 8px;
-  @media (max-width: 1024px) {
-    font-size: 20px;
-  }
-}
-p {
-  margin: 0;
-}
-
-code,
-.counter {
-  font-family: var(--mono);
-  display: inline-flex;
-  border-radius: 4px;
-  color: var(--text-h);
-}
-
-code {
-  font-size: 15px;
-  line-height: 135%;
-  padding: 4px 8px;
-  background: var(--code-bg);
 }

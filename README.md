@@ -4,8 +4,7 @@ CET322 course project (Track D, Cybersecurity). Login Monitor records every sign
 attempt to our own application and flags the fifth failure on the same account within
 10 minutes. Synthetic accounts only.
 
-**Status:** project structure and dependencies only. Application code has not started;
-`frontend/src` still contains the default Vite starter page.
+The frontend runs on synthetic sign-in activity. The Flask backend is pending.
 
 ## Structure
 
@@ -50,6 +49,22 @@ npm.cmd run dev
 ```
 
 Open the address Vite prints, usually http://localhost:5173. Stop it with Ctrl+C.
+
+In **Settings**, the detection rule defaults to five failures in ten minutes. The
+demo saves the rule in browser storage and re-evaluates its synthetic event log
+when the rule changes. The administrator display profile is under **Settings →
+Administrator profile** and also uses browser storage.
+
+When Flask is ready, set `VITE_EVENTS_SOURCE=api` in `frontend/.env.local` and
+serve `/api` on the frontend origin. The detection settings adapter uses
+`GET /api/settings/detection-rule` to load the rule and `PATCH` on the same path
+to replace its two values. Both success responses and the PATCH request use
+`{ "failureThreshold": 5, "windowMinutes": 10 }`. The API owns live flagging.
+Flagged events can include a `detection_rule` object of the same shape so the
+dashboard can review historical flags against the rule that triggered them.
+
+See [Backend handoff](HANDOFF.md) for the sign-in block endpoints and server-side
+enforcement.
 
 Backend, from the project root:
 
