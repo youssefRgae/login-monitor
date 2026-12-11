@@ -17,7 +17,8 @@ def test_events_and_account_summary(client):
     assert admin_sign_in(client).status_code == 204
     for number in range(5):
         system = 'sis' if number % 2 else 'lms'
-        assert client.post(f'/api/{system}/sign-in', json={'username': 'student01', 'password': 'wrong'}).status_code == 401
+        expected = 429 if number == 4 else 401  # the flagged failure starts the lockout
+        assert client.post(f'/api/{system}/sign-in', json={'username': 'student01', 'password': 'wrong'}).status_code == expected
     newest = client.get('/api/events?limit=1').json
     assert len(newest) == 1
     assert newest[0]['flagged'] is True

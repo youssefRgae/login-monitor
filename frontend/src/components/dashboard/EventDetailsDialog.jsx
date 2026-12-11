@@ -12,6 +12,8 @@ const FAILURE_REASONS = {
   wrong_password: 'Wrong password',
   unknown_account: 'Unknown username',
   blocked: 'Blocked account or source IP',
+  locked: 'Locked after repeated failures',
+  inactive: 'Inactive account',
 }
 
 export function EventDetailsDialog({ inspection, events, now, rule }) {

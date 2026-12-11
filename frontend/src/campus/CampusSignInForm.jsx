@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router'
 import { Field } from '../components/Field.jsx'
 import { readDemoSourceIp, signInToSystem } from '../api/campus.js'
+import { retryAfterMessage } from '../lib/signInBlocks.js'
 
 const MESSAGES = {
   credentials: 'The username or password is incorrect.',
@@ -58,7 +59,7 @@ export function CampusSignInForm({ system, systemName }) {
         navigate(`/${system}/account`, { replace: true })
         return
       }
-      setMessage(MESSAGES[result.reason])
+      setMessage(result.reason === 'locked' ? retryAfterMessage(result.retryAfter) : MESSAGES[result.reason])
       setValues((v) => ({ ...v, password: '' }))
       setAttempted(false)
       passwordRef.current?.focus()

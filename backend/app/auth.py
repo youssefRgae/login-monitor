@@ -4,7 +4,7 @@ from argon2 import PasswordHasher
 from argon2.exceptions import InvalidHashError, VerificationError
 
 from .blocks import is_blocked, normalize_ip
-from .events import record_attempt
+from .events import lockout_remaining, record_attempt
 
 
 PASSWORD_HASHER = PasswordHasher()
@@ -48,12 +48,20 @@ def attempt_sign_in(db, system, username, password, ip, user_agent, *, role):
     username = username.strip()
     ip = normalize_ip(ip)
     account = find_account(db, username)
-    failure = 'blocked' if is_blocked(db, username, ip) else verify_password(db, account, password, role=role)
-    if failure is None and is_blocked(db, username, ip):
+    if is_blocked(db, username, ip):
         failure = 'blocked'
+    elif lockout_remaining(db, username):
+        failure = 'locked'
+    else:
+        failure = verify_password(db, account, password, role=role)
+        if failure is None and is_blocked(db, username, ip):
+            failure = 'blocked'
 
     event = record_attempt(
         system, username, account['id'] if account else None, ip, user_agent,
         failure is None, failure, db=db,
     )
+    # The failure that reaches the rule's threshold starts the lockout straight away.
+    if failure == 'locked' or event['flagged']:
+        event['retry_after'] = lockout_remaining(db, username)
     return account, event, failure

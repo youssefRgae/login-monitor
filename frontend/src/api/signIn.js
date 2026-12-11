@@ -4,10 +4,11 @@ import { readDemoBlocks } from './signInBlocks.js'
 
 export const adminMutationHeaders = { 'X-Requested-With': 'fetch' }
 
+/** Returns { ok: true }, { ok: false } or { ok: false, retryAfter } after too many failures. */
 export async function signIn({ username, password, sourceIp, signal }) {
   if (usesSyntheticData) {
     const blocks = readDemoBlocks()
-    return !findSignInBlock(blocks, 'account', username) && !findSignInBlock(blocks, 'ip', sourceIp)
+    return { ok: !findSignInBlock(blocks, 'account', username) && !findSignInBlock(blocks, 'ip', sourceIp) }
   }
 
   const response = await fetch('/api/auth/sign-in', {
@@ -17,9 +18,10 @@ export async function signIn({ username, password, sourceIp, signal }) {
     redirect: 'error',
     signal,
   })
-  if (response.status === 401 || response.status === 403) return false
+  if (response.status === 401 || response.status === 403) return { ok: false }
+  if (response.status === 429) return { ok: false, retryAfter: Number(response.headers.get('Retry-After')) || 600 }
   if (response.status !== 204) throw new Error('Sign-in is unavailable. Try again.')
-  return true
+  return { ok: true }
 }
 
 export async function fetchAdminSession(signal) {

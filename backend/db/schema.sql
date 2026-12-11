@@ -90,6 +90,11 @@ CREATE INDEX IF NOT EXISTS login_events_time ON login_events (occurred_at DESC);
 CREATE INDEX IF NOT EXISTS login_events_ip_time ON login_events (source_ip, occurred_at DESC);
 CREATE INDEX IF NOT EXISTS login_events_flagged ON login_events (occurred_at DESC) WHERE flagged;
 
+-- 'locked': refused while the username is in its lockout after a flagged failure.
+ALTER TABLE login_events DROP CONSTRAINT IF EXISTS login_events_failure_reason_check;
+ALTER TABLE login_events ADD CONSTRAINT login_events_failure_reason_check
+    CHECK (failure_reason IN ('wrong_password', 'unknown_account', 'blocked', 'inactive', 'locked'));
+
 -- Admin-managed blocks. A removed block keeps its row for the audit trail.
 -- target is canonical: lower-case username, or the normalized IP address text.
 CREATE TABLE IF NOT EXISTS sign_in_blocks (

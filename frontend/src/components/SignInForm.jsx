@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router'
 import { usesSyntheticData } from '../api/events.js'
 import { signIn } from '../api/signIn.js'
-import { DEMO_SOURCE_IP } from '../lib/signInBlocks.js'
+import { DEMO_SOURCE_IP, retryAfterMessage } from '../lib/signInBlocks.js'
 import { Field } from './Field.jsx'
 
 const PREVIEW_DELAY_MS = 500
@@ -63,9 +63,10 @@ export function SignInForm() {
 
     async function submit() {
       try {
-        const allowed = await signIn({ ...values, sourceIp: DEMO_SOURCE_IP, signal: controller.signal })
+        const result = await signIn({ ...values, sourceIp: DEMO_SOURCE_IP, signal: controller.signal })
         if (controller.signal.aborted) return
-        if (allowed) navigate('/dashboard')
+        if (result.ok) navigate('/dashboard')
+        else if (result.retryAfter) setMessage(retryAfterMessage(result.retryAfter))
         else setMessage('Sign-in was denied. Contact your administrator if you need access.')
       } catch {
         if (!controller.signal.aborted) setMessage('Sign-in is unavailable. Try again.')

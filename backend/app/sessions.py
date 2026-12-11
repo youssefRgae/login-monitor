@@ -1,4 +1,4 @@
-from flask import abort, current_app, request, session
+from flask import abort, current_app, g, request, session
 from werkzeug.exceptions import TooManyRequests
 
 from .auth import attempt_sign_in, find_account
@@ -39,8 +39,13 @@ def sign_in(system, role, *, csrf_allowed=True):
         account, event, failure = attempt_sign_in(db, system, username, password, ip, user_agent, role=role)
 
     # Authentication failures must commit the audit record before responding.
+    if failure == 'blocked':
+        return None, 403
+    if event.get('retry_after'):
+        g.retry_after = event['retry_after']
+        return None, 429
     if failure:
-        return None, 403 if failure == 'blocked' else 401
+        return None, 401
 
     session.clear()
     session.update(account_id=account['id'], role=role, system=system, event_id=event['id'])
@@ -71,7 +76,7 @@ def sign_in_limited(db, ip):
 
 def reject_sign_in(status):
     if status == 429:
-        raise TooManyRequests(retry_after=60)
+        raise TooManyRequests(retry_after=g.pop('retry_after', 60))
     abort(status)
 
 

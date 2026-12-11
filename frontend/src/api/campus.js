@@ -10,6 +10,7 @@
  *        200 { username }  signed in (server sets the session cookie)
  *        401               wrong username or password
  *        403               account or source IP is blocked
+ *        429               too many failed attempts; Retry-After gives the seconds to wait
  *   GET  /api/{system}/me        200 account record, 401 when signed out
  *   POST /api/{system}/sign-out  204
  * {system} is "sis" or "lms". Flask records every attempt in login_events.
@@ -58,12 +59,13 @@ async function post(path, body, signal) {
   })
 }
 
-/** Returns { ok: true } or { ok: false, reason: 'credentials' | 'blocked' }. */
+/** Returns { ok: true } or { ok: false, reason: 'credentials' | 'blocked' | 'locked', retryAfter? }. */
 export async function signInToSystem({ system, username, password, sourceIp, signal }) {
   if (!usesSyntheticData) {
     const response = await post(`/api/${system}/sign-in`, { username: username.trim(), password }, signal)
     if (response.status === 401) return { ok: false, reason: 'credentials' }
     if (response.status === 403) return { ok: false, reason: 'blocked' }
+    if (response.status === 429) return { ok: false, reason: 'locked', retryAfter: Number(response.headers.get('Retry-After')) || 600 }
     if (!response.ok) throw new Error('Sign-in is unavailable. Try again.')
     return { ok: true }
   }

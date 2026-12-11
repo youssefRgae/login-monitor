@@ -28,3 +28,9 @@ export function findSignInBlock(blocks, type, value) {
   const target = normalizeBlockTarget(type, value)
   return blocks.find((block) => block.type === type && block.target === target)
 }
+
+/** "Too many failed attempts. Try again in 10 minutes." from a Retry-After value in seconds. */
+export function retryAfterMessage(seconds) {
+  const minutes = Math.max(1, Math.ceil(seconds / 60))
+  return `Too many failed attempts. Try again in ${minutes} ${minutes === 1 ? 'minute' : 'minutes'}.`
+}

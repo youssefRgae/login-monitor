@@ -25,6 +25,7 @@ def check_failure_window(db, username, attempt):
     failure_count = db.execute(
         '''SELECT count(*) AS failures FROM login_events
            WHERE lower(username) = lower(%s) AND NOT success
+             AND failure_reason <> 'locked'
              AND occurred_at BETWEEN %s - make_interval(mins => %s) AND %s
              AND id > COALESCE((SELECT max(id) FROM login_events WHERE lower(username) = lower(%s) AND flagged), 0)''',
         (username, attempt['occurred_at'], rule['window_minutes'], attempt['occurred_at'], username),
@@ -37,3 +38,18 @@ def check_failure_window(db, username, attempt):
             (rule['failure_threshold'], rule['window_minutes'], attempt['id']),
         )
         attempt['flagged'] = True
+
+
+def lockout_remaining(db, username):
+    """Seconds until a username may try again after a flagged failure, or 0.
+
+    The lockout lasts the rule's window, counted from the flagged attempt. It applies
+    to any typed username, existing or not, so it does not reveal which accounts exist.
+    """
+    remaining = db.execute(
+        '''SELECT ceil(extract(epoch FROM
+                    max(occurred_at + make_interval(mins => rule_window_minutes)) - clock_timestamp()))::int AS seconds
+           FROM login_events WHERE lower(username) = lower(%s) AND flagged''',
+        (username.strip(),),
+    ).fetchone()['seconds']
+    return max(remaining or 0, 0)
