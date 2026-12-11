@@ -5,9 +5,16 @@ import { administratorPage, dashboardItems, SETTINGS_PATH } from '../../layouts/
 import { formatNumber } from '../../lib/format.js'
 import { AdminAvatar, AdminBadge } from './DashboardParts.jsx'
 
-export function DashboardSidebar({ collapsed = false, onCollapse, onClose, flagCount, adminProfile }) {
+export function DashboardSidebar({ collapsed = false, onCollapse, onClose, flagCount, adminProfile, onSignOut, signOutPending, signOutError }) {
   const CollapseIcon = collapsed ? PanelLeftOpen : PanelLeftClose
   const collapseLabel = collapsed ? 'Expand sidebar' : 'Collapse sidebar'
+  const signOutLabel = signOutPending ? 'Signing out' : 'Sign out'
+  const signOutContent = (
+    <>
+      <LogOut size={18} strokeWidth={1.8} aria-hidden="true" />
+      <span className="dash-nav-label">{signOutLabel}</span>
+    </>
+  )
 
   return (
     <div className="dash-sidebar-inner" data-collapsed={collapsed}>
@@ -52,10 +59,16 @@ export function DashboardSidebar({ collapsed = false, onCollapse, onClose, flagC
             <Pencil className="dash-profile-edit" size={15} aria-hidden="true" />
           </Link>
         </div>
-        <Link to="/admin" onClick={onClose} className="dash-nav-link" aria-label="Sign out" title={collapsed ? 'Sign out' : undefined}>
-          <LogOut size={18} strokeWidth={1.8} aria-hidden="true" />
-          <span className="dash-nav-label">Sign out</span>
-        </Link>
+        {onSignOut ? (
+          <button type="button" onClick={onSignOut} disabled={signOutPending} className="dash-nav-link" aria-label={signOutLabel} title={collapsed ? signOutLabel : undefined}>
+            {signOutContent}
+          </button>
+        ) : (
+          <Link to="/admin" onClick={onClose} className="dash-nav-link" aria-label={signOutLabel} title={collapsed ? signOutLabel : undefined}>
+            {signOutContent}
+          </Link>
+        )}
+        {signOutError && <p role="alert" className="px-2 text-xs text-danger">{signOutError}</p>}
       </div>
     </div>
   )

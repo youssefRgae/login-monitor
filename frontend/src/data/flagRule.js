@@ -53,8 +53,9 @@ export function getFlagEvidence(events, currentRule = DEFAULT_DETECTION_RULE) {
   for (const event of oldestFirst(events)) {
     if (event.result !== 'failure') continue
 
-    if (!failuresByAccount.has(event.username)) failuresByAccount.set(event.username, [])
-    const failures = failuresByAccount.get(event.username)
+    const username = event.username.toLowerCase()
+    if (!failuresByAccount.has(username)) failuresByAccount.set(username, [])
+    const failures = failuresByAccount.get(username)
     failures.push(event)
     if (!event.flagged) continue
 
@@ -64,7 +65,7 @@ export function getFlagEvidence(events, currentRule = DEFAULT_DETECTION_RULE) {
       rule,
       failures: failures.filter((failure) => Date.parse(failure.occurred_at) >= cutoff).slice(-rule.failureThreshold),
     })
-    failuresByAccount.delete(event.username)
+    failuresByAccount.delete(username)
   }
 
   return evidence

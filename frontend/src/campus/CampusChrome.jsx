@@ -8,14 +8,6 @@ export function UniversityLogo({ className = 'h-11 w-auto' }) {
   return <img src={universityLogo} alt={UNIVERSITY_NAME} width="592" height="283" className={className} />
 }
 
-export function PortalLink({ className = '' }) {
-  return (
-    <Link to="/" className={`campus-focus rounded-md ${className}`}>
-      <UniversityLogo />
-    </Link>
-  )
-}
-
 /** Header for the signed-in SIS and LMS pages. */
 export function SystemHeader({ system, student, onSignOut, signingOut }) {
   const { code, name } = SYSTEMS[system]
@@ -26,9 +18,11 @@ export function SystemHeader({ system, student, onSignOut, signingOut }) {
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-5 sm:px-8">
         <div className="flex min-w-0 items-center gap-4">
           {system === 'sis' ? (
-            <PortalLink className="shrink-0" />
+            <Link to="/sis/account" className="campus-focus shrink-0 rounded-md" aria-label={`${name} home`}>
+              <UniversityLogo />
+            </Link>
           ) : (
-            <Link to="/" className="campus-focus shrink-0 rounded-md font-display text-2xl font-bold tracking-[-0.03em] text-white">
+            <Link to="/lms/account" className="campus-focus shrink-0 rounded-md font-display text-2xl font-bold tracking-[-0.03em] text-white">
               LMS
             </Link>
           )}

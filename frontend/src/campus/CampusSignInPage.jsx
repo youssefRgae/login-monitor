@@ -1,74 +1,74 @@
-import { ArrowLeft } from 'lucide-react'
-import { Link, Navigate } from 'react-router'
+import { LockKeyhole } from 'lucide-react'
+import { Navigate } from 'react-router'
 import { useCampusAccount } from '../api/useCampus.js'
 import { CURRENT_TERM } from '../data/campusDirectory.js'
-import { PortalLink } from './CampusChrome.jsx'
+import { BrandShapes } from './BrandShapes.jsx'
+import { UniversityLogo } from './CampusChrome.jsx'
 import { SYSTEMS, UNIVERSITY_NAME, useCampusPage } from './campusConfig.js'
 import { CampusSignInForm } from './CampusSignInForm.jsx'
 
-function BackToPortal({ light = false }) {
-  return (
-    <Link
-      to="/"
-      className={`campus-focus inline-flex items-center gap-1.5 rounded-md text-sm font-medium transition-colors duration-150 ${light ? 'text-white/80 hover:text-white' : 'text-ink-muted hover:text-ink'}`}
-    >
-      <ArrowLeft className="size-4" aria-hidden="true" />
-      University services
-    </Link>
-  )
+/**
+ * Both systems share one composition: a full-colour page with a faint texture
+ * that belongs to the system (student IDs for the SIS, course codes for the
+ * LMS), the logo shapes settling in, and the form on a floating white card.
+ */
+const PAGES = {
+  sis: {
+    background: 'bg-[var(--teal-deep)]',
+    mark: 'text-[#9fdde2]',
+    texture: '240110100 240110137 240110174 240110211 240110248 240110285 240110322 240110359 ',
+    title: 'Welcome back',
+    lead: 'Sign in with the username on your student card.',
+    help: 'Forgot your password? The IT help desk in Building A can reset it.',
+  },
+  lms: {
+    background: 'bg-[var(--purple-deep)]',
+    mark: 'text-[#d6cbf5]',
+    texture: 'CET322 CET314 CET331 CET341 MTH221 HUM201 CET221 CET231 CET241 CET251 MTH211 ',
+    title: 'Welcome back',
+    lead: 'Sign in to continue to your courses.',
+    help: null,
+  },
 }
 
-/** SIS: formal records office. A teal band names the system above the form. */
-function SisSignIn() {
-  const { name } = SYSTEMS.sis
+function SignInLayout({ system }) {
+  const { code, name, summary } = SYSTEMS[system]
+  const page = PAGES[system]
+
   return (
-    <div className="campus campus-sis flex flex-col bg-[var(--soft)]">
-      <header className="bg-white">
-        <div className="mx-auto flex h-20 max-w-5xl items-center justify-between gap-4 px-5 sm:px-8">
-          <PortalLink />
-          <BackToPortal />
-        </div>
-      </header>
-      <div className="bg-[var(--teal-deep)] text-white">
-        <div className="mx-auto max-w-5xl px-5 py-9 sm:px-8 sm:py-12">
-          <p className="font-display text-xl font-semibold text-[#8fd3d9]">SIS</p>
-          <h1 className="mt-1 font-display text-[2rem] leading-tight font-semibold tracking-[-0.02em] sm:text-[2.5rem]">{name}</h1>
-        </div>
+    <div className={`campus campus-${system} relative isolate min-h-dvh overflow-hidden ${page.background}`}>
+      <p aria-hidden="true" className="campus-code-texture pointer-events-none absolute inset-0 -z-10 overflow-hidden p-6 break-all">
+        {page.texture.repeat(60)}
+      </p>
+      <BrandShapes
+        system={system}
+        className="pointer-events-none absolute -top-16 -right-20 -z-10 w-[18rem] sm:w-[24rem] lg:top-auto lg:-right-10 lg:-bottom-24 lg:w-[min(48vw,44rem)]"
+      />
+
+      <div className="mx-auto grid min-h-dvh max-w-7xl gap-10 px-5 py-8 sm:px-10 lg:grid-cols-[minmax(26rem,30rem)_1fr] lg:items-center lg:gap-16 lg:py-12">
+        <header className="campus-fade-in pt-24 text-white sm:pt-32 lg:order-2 lg:self-start lg:pt-16">
+          <p className={`font-display text-[clamp(4.5rem,12vw,8.5rem)] leading-[0.8] font-bold tracking-[-0.05em] ${page.mark}`}>{code}</p>
+          <h1 className="mt-5 font-display text-[1.75rem] leading-tight font-semibold tracking-[-0.02em] sm:text-[2.25rem]">{name}</h1>
+          <p className="mt-2 max-w-[44ch] text-white/75">{summary}</p>
+          <p className="mt-1 text-white/60">{UNIVERSITY_NAME}, {CURRENT_TERM}</p>
+        </header>
+
+        <main className="lg:order-1">
+          <section className="rounded-[1.75rem] bg-white p-7 shadow-[0_30px_80px_-30px_rgb(4_14_20/0.7)] sm:p-9" aria-labelledby={`${system}-sign-in-title`}>
+            <UniversityLogo className="h-11 w-auto" />
+            <h2 id={`${system}-sign-in-title`} className="mt-8 font-display text-[2rem] leading-tight font-semibold tracking-[-0.025em] text-ink">{page.title}</h2>
+            <p className="mt-2 mb-7 text-[0.9375rem] text-ink-muted">{page.lead}</p>
+            <CampusSignInForm system={system} systemName={name} />
+            <div className="mt-7 space-y-2 border-t border-line pt-5">
+              <p className="flex items-start gap-2 text-sm leading-relaxed text-ink-muted">
+                <LockKeyhole className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+                Sign-in attempts are recorded to protect your account.
+              </p>
+              {page.help && <p className="text-sm leading-relaxed text-ink-muted">{page.help}</p>}
+            </div>
+          </section>
+        </main>
       </div>
-      <main className="mx-auto grid w-full max-w-5xl flex-1 gap-8 px-5 py-10 sm:px-8 md:grid-cols-[1fr_24rem] md:gap-14">
-        <div className="max-w-[46ch] space-y-4 text-[0.9375rem] leading-relaxed text-ink-muted md:pt-2">
-          <p className="text-lg text-ink">Sign in to see your registration, results and tuition for {CURRENT_TERM}.</p>
-          <p>Your username is the one on your student card. If you’ve forgotten your password, the IT help desk in Building A can reset it.</p>
-        </div>
-        <section className="campus-panel p-6 shadow-[0_12px_32px_-18px_rgb(15_76_84/0.35)] sm:p-7" aria-labelledby="sis-sign-in-title">
-          <h2 id="sis-sign-in-title" className="mb-6 font-display text-2xl font-semibold text-ink">Sign in</h2>
-          <CampusSignInForm system="sis" systemName={name} />
-        </section>
-      </main>
-    </div>
-  )
-}
-
-/** LMS: a lighter learning space. Full-height purple panel beside the form. */
-function LmsSignIn() {
-  const { name } = SYSTEMS.lms
-  return (
-    <div className="campus campus-lms grid lg:grid-cols-[minmax(0,1fr)_minmax(28rem,34rem)]">
-      <aside className="flex flex-col justify-between gap-10 bg-[var(--purple-deep)] px-5 py-7 text-white sm:px-10 sm:py-10 lg:min-h-dvh lg:px-14 lg:py-12">
-        <BackToPortal light />
-        <div>
-          <p aria-hidden="true" className="campus-tile-mark text-[#c9bdf0]">LMS</p>
-          <h1 className="mt-5 font-display text-[1.875rem] leading-tight font-semibold tracking-[-0.02em] sm:text-[2.25rem]">{name}</h1>
-          <p className="mt-3 max-w-[40ch] text-white/75">{UNIVERSITY_NAME}, {CURRENT_TERM}</p>
-        </div>
-      </aside>
-      <main className="flex items-start justify-center px-5 py-10 sm:px-10 lg:items-center lg:py-12">
-        <section className="w-full max-w-[24rem]" aria-labelledby="lms-sign-in-title">
-          <h2 id="lms-sign-in-title" className="font-display text-[2rem] leading-tight font-semibold tracking-[-0.02em] text-ink">Welcome back</h2>
-          <p className="mt-2 mb-7 text-[0.9375rem] text-ink-muted">Sign in to continue to your courses.</p>
-          <CampusSignInForm system="lms" systemName={name} />
-        </section>
-      </main>
     </div>
   )
 }
@@ -79,5 +79,5 @@ export default function CampusSignInPage({ system }) {
 
   if (isPending) return <div className="campus" />
   if (account) return <Navigate to={`/${system}/account`} replace />
-  return system === 'sis' ? <SisSignIn /> : <LmsSignIn />
+  return <SignInLayout system={system} />
 }

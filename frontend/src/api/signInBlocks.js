@@ -35,7 +35,7 @@ export async function addSignInBlock({ type, value }) {
   if (!target) throw new Error(type === 'ip' ? 'Enter a valid IPv4 or IPv6 address.' : 'Enter an account username.')
 
   if (!usesSyntheticData) {
-    return request(API_PATH, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ type, target }) })
+    return request(API_PATH, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'fetch' }, body: JSON.stringify({ type, target }) })
   }
 
   const blocks = readDemoBlocks()
@@ -48,7 +48,7 @@ export async function addSignInBlock({ type, value }) {
 }
 
 export async function removeSignInBlock(id) {
-  if (!usesSyntheticData) return request(`${API_PATH}/${encodeURIComponent(id)}`, { method: 'DELETE' })
+  if (!usesSyntheticData) return request(`${API_PATH}/${encodeURIComponent(id)}`, { method: 'DELETE', headers: { 'X-Requested-With': 'fetch' } })
 
   localStorage.setItem(STORAGE_KEY, JSON.stringify(readDemoBlocks().filter((block) => block.id !== id)))
 }

@@ -4,7 +4,8 @@ CET322 course project (Track D, Cybersecurity). Login Monitor records every sign
 attempt to our own application and flags the fifth failure on the same account within
 10 minutes. Synthetic accounts only.
 
-The frontend runs on synthetic sign-in activity. The Flask backend is pending.
+Flask and PostgreSQL handle sign-in sessions, the activity log, detection and
+blocks in API mode. The frontend can also run on browser-local synthetic data.
 
 ## Structure
 
@@ -29,7 +30,7 @@ login-monitor/
 - Git
 - Node.js 22.12 or newer
 - Python 3.14
-- PostgreSQL 18 (needed once the backend code starts)
+- PostgreSQL 17 or 18 for API mode
 
 ## Setup on Windows (PowerShell)
 
@@ -40,17 +41,48 @@ git clone https://github.com/youssefRgae/login-monitor.git
 cd login-monitor
 ```
 
-Frontend:
+Install the frontend and backend dependencies from the project root:
 
 ```powershell
-cd frontend
-npm.cmd ci
-npm.cmd run dev
+npm.cmd --prefix frontend ci
+py -3.14 -m venv backend/.venv
+backend/.venv/Scripts/python.exe -m pip install -r backend/requirements.txt
 ```
 
-Open the address Vite prints, usually http://localhost:5173. Stop it with Ctrl+C.
+### Run Flask and Vite together
+
+Copy `.env.example` to `.env` if you need a local configuration. Set a random
+`SECRET_KEY` and the `DB_*` values for your PostgreSQL database. Keep the
+existing `.env` and seeded database if they are already configured.
+
+For a new local database, create the database and role first, then run
+`backend/.venv/Scripts/python.exe backend/scripts/init_db.py` from the project
+root to create the tables and seed the administrator and synthetic students.
+
+In one PowerShell terminal at the project root, start Flask:
+
+```powershell
+backend/.venv/Scripts/flask.exe --app backend.wsgi --debug run --no-debugger --no-reload --host 127.0.0.1 --port 5000
+```
+
+In another terminal, set `VITE_EVENTS_SOURCE=api` in `frontend/.env.local` and run:
+
+```powershell
+npm.cmd --prefix frontend run dev
+```
+
+Open the address Vite prints, usually `http://localhost:5173`. The Vite proxy
+forwards same-origin `/api` requests to Flask. `GET /api/health` returns
+`{"status":"ok","database":"ok"}` when Flask can reach PostgreSQL.
+
+Use the seeded administrator at `/admin` and `student01` or `student02` with
+password `123456` at the SIS and LMS sign-in pages. The dashboard requires an
+administrator session in API mode.
 
 ### Try the demo
+
+Remove the `VITE_EVENTS_SOURCE=api` line from `frontend/.env.local` and restart
+Vite to run the browser-only demo.
 
 | Page | Address |
 | --- | --- |
@@ -63,8 +95,7 @@ Sign in to the SIS or LMS as `student01` to `student28` with the password
 `Campus@2026`. All accounts and records are synthetic. Every attempt, successful or
 not, appears in the Activity Feed straight away, also in another open tab. Five
 wrong passwords on one account within ten minutes flag the fifth attempt. Blocks
-added under **Settings → Sign-in blocks** apply to both systems. Open **Demo
-accounts** under a sign-in form to change the demo source IP address.
+added under **Settings → Sign-in blocks** apply to both systems.
 
 The demo keeps these attempts in browser storage. To start over, clear the site
 data for localhost in the browser.
@@ -74,32 +105,24 @@ demo saves the rule in browser storage and re-evaluates its synthetic event log
 when the rule changes. The administrator display profile is under **Settings →
 Administrator profile** and also uses browser storage.
 
-When Flask is ready, set `VITE_EVENTS_SOURCE=api` in `frontend/.env.local` and
-serve `/api` on the frontend origin. The detection settings adapter uses
-`GET /api/settings/detection-rule` to load the rule and `PATCH` on the same path
-to replace its two values. Both success responses and the PATCH request use
-`{ "failureThreshold": 5, "windowMinutes": 10 }`. The API owns live flagging.
-Flagged events can include a `detection_rule` object of the same shape so the
-dashboard can review historical flags against the rule that triggered them.
+## Checks
 
-See [Backend handoff](HANDOFF.md) for the sign-in block endpoints and server-side
-enforcement.
-
-Backend, from the project root:
+From the project root:
 
 ```powershell
-cd backend
-py -3.14 -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+backend/.venv/Scripts/python.exe -m pytest backend/tests -q
+npm.cmd --prefix frontend run lint
+npm.cmd --prefix frontend run build
 ```
 
-Settings, from the project root:
+The fixture uses the separate database `login_monitor_test`. Set
+`TEST_DB_HOST`, `TEST_DB_PORT`, `TEST_DB_USER` and `TEST_DB_PASSWORD` for an
+isolated PostgreSQL instance or test role. The role must own the test database
+or have permission to create it and initialize its schema. The fixture resets
+the test tables for each case.
 
-```powershell
-Copy-Item .env.example .env
-```
-
-Then edit `.env`. Git ignores it, so your values stay on your machine.
+See the [backend handoff](HANDOFF.md) for the API contract, cookie behavior,
+rate limiting and proxy configuration.
 
 ## Linux deployment (later)
 
@@ -109,8 +132,9 @@ Gunicorn does not run on Windows, so it is only in the production requirements:
 python3 -m pip install -r backend/requirements-prod.txt
 ```
 
-Run it inside a virtual environment. VirtualBox, Docker, Kubernetes and Hybrid come in
-later stages.
+The WSGI entry point is `backend.wsgi:app`. The later VM stage will use HTTPS
+through Nginx and the same-origin `/api` path. Docker, Kubernetes and hybrid
+deployment are scheduled for later stages.
 
 ## Changing dependencies
 

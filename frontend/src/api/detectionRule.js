@@ -1,5 +1,6 @@
 import { DEFAULT_DETECTION_RULE, isDetectionRule } from '../data/flagRule.js'
 import { usesSyntheticData } from './events.js'
+import { adminMutationHeaders } from './signIn.js'
 
 const STORAGE_KEY = 'login-monitor:detection-rule'
 const API_PATH = '/api/settings/detection-rule'
@@ -30,7 +31,7 @@ export async function updateDetectionRule(rule) {
   if (!usesSyntheticData) {
     return requestRule({
       method: 'PATCH',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', ...adminMutationHeaders },
       body: JSON.stringify(rule),
     })
   }

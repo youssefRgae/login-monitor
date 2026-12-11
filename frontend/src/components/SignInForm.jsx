@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router'
 import { usesSyntheticData } from '../api/events.js'
 import { signIn } from '../api/signIn.js'
-import { DEMO_SOURCE_IP, normalizeBlockTarget } from '../lib/signInBlocks.js'
+import { DEMO_SOURCE_IP } from '../lib/signInBlocks.js'
 import { Field } from './Field.jsx'
 
 const PREVIEW_DELAY_MS = 500
@@ -17,7 +17,6 @@ function validate({ username, password }) {
 
 export function SignInForm() {
   const [values, setValues] = useState({ username: '', password: '' })
-  const [sourceIp, setSourceIp] = useState(DEMO_SOURCE_IP)
   const [message, setMessage] = useState('')
   const [showPassword, setShowPassword] = useState(false)
   const [attempted, setAttempted] = useState(false)
@@ -28,8 +27,6 @@ export function SignInForm() {
   const passwordRef = useRef(null)
   const timer = useRef(null)
   const request = useRef(null)
-  const sourceOptions = useRef(null)
-  const sourceField = useRef(null)
 
   useEffect(() => () => {
     clearTimeout(timer.current)
@@ -60,20 +57,13 @@ export function SignInForm() {
     if (errors.username) return usernameRef.current?.focus()
     if (errors.password) return passwordRef.current?.focus()
 
-    if (usesSyntheticData && !normalizeBlockTarget('ip', sourceIp)) {
-      setMessage('Enter a valid demo source IP address.')
-      sourceOptions.current.open = true
-      sourceField.current?.focus()
-      return
-    }
-
     setStatus('checking')
     const controller = new AbortController()
     request.current = controller
 
     async function submit() {
       try {
-        const allowed = await signIn({ ...values, sourceIp, signal: controller.signal })
+        const allowed = await signIn({ ...values, sourceIp: DEMO_SOURCE_IP, signal: controller.signal })
         if (controller.signal.aborted) return
         if (allowed) navigate('/dashboard')
         else setMessage('Sign-in was denied. Contact your administrator if you need access.')
@@ -149,15 +139,6 @@ export function SignInForm() {
           </button>
         }
       />
-
-      {usesSyntheticData && (
-        <details ref={sourceOptions} className="rounded-lg border border-line px-3 py-2 text-sm text-ink-muted">
-          <summary className="cursor-pointer rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">Demo source IP <span className="font-mono text-xs">{sourceIp}</span></summary>
-          <div className="pt-3">
-            <Field id="demo-source-ip" name="sourceIp" label="Source IP address" type="text" inputRef={sourceField} value={sourceIp} onChange={(event) => setSourceIp(event.target.value)} autoComplete="off" autoCapitalize="none" spellCheck={false} hint="Used to test IP blocks in this browser." />
-          </div>
-        </details>
-      )}
 
       {message && <p role="alert" className="rounded-lg border border-danger-ring bg-flag-row px-3 py-2 text-sm text-danger">{message}</p>}
 

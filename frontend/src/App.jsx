@@ -1,6 +1,7 @@
 import { lazy, Suspense } from 'react'
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router'
 import { useDemoDataSync } from './api/useCampus.js'
+import { RequireAdmin } from './layouts/RequireAdmin.jsx'
 import { SignInPage } from './pages/SignInPage.jsx'
 
 const DashboardLayout = lazy(() => import('./layouts/DashboardLayout.jsx'))
@@ -39,12 +40,11 @@ export default function App() {
         <Route path="/lms/account" element={<Campus><LmsAccountPage /></Campus>} />
 
         <Route path="/admin" element={<SignInPage />} />
-        {/* No auth guard yet: the dashboard is open while the backend is built. */}
         <Route
           path="/dashboard"
           element={
             <Suspense fallback={<div className="dash-loading min-h-dvh bg-canvas" />}>
-              <DashboardLayout />
+              <RequireAdmin><DashboardLayout /></RequireAdmin>
             </Suspense>
           }
         >

@@ -38,11 +38,11 @@ function RuleForm({ rule, onSave, onCancel, pending }) {
       <div className="dash-settings-fields">
         <label>
           Failure threshold
-          <input ref={firstField} name="failureThreshold" className="dash-field" type="number" min="1" step="1" required defaultValue={rule.failureThreshold} disabled={pending} />
+          <input ref={firstField} name="failureThreshold" className="dash-field" type="number" min={usesSyntheticData ? 1 : 2} max={usesSyntheticData ? undefined : 50} step="1" required defaultValue={rule.failureThreshold} disabled={pending} />
         </label>
         <label>
           Rolling window (minutes)
-          <input name="windowMinutes" className="dash-field" type="number" min="1" step="1" required defaultValue={rule.windowMinutes} disabled={pending} />
+          <input name="windowMinutes" className="dash-field" type="number" min="1" max={usesSyntheticData ? undefined : 1440} step="1" required defaultValue={rule.windowMinutes} disabled={pending} />
         </label>
       </div>
       {error && <p className="dash-settings-error" role="alert">{error}</p>}

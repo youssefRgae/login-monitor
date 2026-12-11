@@ -123,7 +123,7 @@ export default function SisAccountPage() {
               <div className="flex justify-between"><dt className="text-ink-muted">Paid</dt><dd className="font-medium text-ink">EGP {money.format(student.tuition.paid)}</dd></div>
               <div className="flex justify-between border-t border-line pt-2.5"><dt className="text-ink-muted">Balance</dt><dd className={`font-semibold ${balance ? 'text-danger' : 'text-[var(--teal-deep)]'}`}>{balance ? `EGP ${money.format(balance)}` : 'Paid in full'}</dd></div>
             </dl>
-            {balance > 0 && <p className="mt-3 text-sm text-ink-muted">Due by {date.format(new Date(student.tuition.dueDate))}.</p>}
+            {balance > 0 && student.tuition.dueDate && <p className="mt-3 text-sm text-ink-muted">Due by {date.format(new Date(student.tuition.dueDate))}.</p>}
           </section>
 
           <SignInHistory current={student.currentSignIn} previous={student.previousSignIn} />

@@ -1,7 +1,9 @@
+import { useQueryClient } from '@tanstack/react-query'
 import { ArrowRight, ChevronRight, Menu, Search, ShieldCheck, X } from 'lucide-react'
 import { Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Link, matchPath, Outlet, useLocation, useNavigate, useSearchParams } from 'react-router'
 import { usesSyntheticData } from '../api/events.js'
+import { signOut } from '../api/signIn.js'
 import { useDetectionRule } from '../api/useDetectionRule.js'
 import { useEvents } from '../api/useEvents.js'
 import { DashboardSidebar } from '../components/dashboard/DashboardSidebar.jsx'
@@ -14,12 +16,15 @@ import { administratorPage, dashboardItems, SETTINGS_PATH, signInBlocksPage } fr
 export default function DashboardLayout() {
   const { pathname } = useLocation()
   const navigate = useNavigate()
+  const queryClient = useQueryClient()
   const [searchParams] = useSearchParams()
   const [collapsed, setCollapsed] = useState(false)
   const [inspection, setInspection] = useState(null)
   const [blockRequest, setBlockRequest] = useState(null)
   const [blockedTarget, setBlockedTarget] = useState('')
   const [adminProfile, setAdminProfile] = useState(readAdminProfile)
+  const [signOutPending, setSignOutPending] = useState(false)
+  const [signOutError, setSignOutError] = useState('')
   const drawer = useRef(null)
   const title = useRef(null)
   const { data, dataUpdatedAt } = useEvents()
@@ -88,17 +93,34 @@ export default function DashboardLayout() {
     setBlockRequest((previous) => ({ event, keyboard, id: (previous?.id ?? 0) + 1 }))
   }
 
+  async function signOutAdmin() {
+    setSignOutPending(true)
+    setSignOutError('')
+    try {
+      await signOut()
+      navigate('/admin', { replace: true })
+      queryClient.clear()
+    } catch (error) {
+      setSignOutError(error.message)
+      setSignOutPending(false)
+    }
+  }
+
+  const signOutProps = {
+    onSignOut: usesSyntheticData ? undefined : signOutAdmin, signOutPending, signOutError,
+  }
+
   return (
     <div className="dash-shell" data-collapsed={collapsed}>
       <a className="dash-skip" href="#dashboard-main">Skip to main content</a>
       <aside className="dash-sidebar">
-        <DashboardSidebar collapsed={collapsed} onCollapse={() => setCollapsed((value) => !value)} flagCount={flagCount} adminProfile={adminProfile} />
+        <DashboardSidebar collapsed={collapsed} onCollapse={() => setCollapsed((value) => !value)} flagCount={flagCount} adminProfile={adminProfile} {...signOutProps} />
       </aside>
       <dialog ref={drawer} id="dashboard-drawer" className="dash-drawer" aria-label="Dashboard navigation"
         onCancel={() => drawer.current.setAttribute('data-keyboard', '')}
         onClick={(event) => { if (event.target === event.currentTarget) closeDrawer(event) }}
       >
-        <DashboardSidebar onClose={closeDrawer} flagCount={flagCount} adminProfile={adminProfile} />
+        <DashboardSidebar onClose={closeDrawer} flagCount={flagCount} adminProfile={adminProfile} {...signOutProps} />
       </dialog>
       <EventDetailsDialog inspection={inspection} events={data ?? []} now={dataUpdatedAt} rule={rule} />
       <FlagBlockDialog request={blockRequest} onBlocked={setBlockedTarget} />

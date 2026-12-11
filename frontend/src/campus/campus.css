@@ -32,7 +32,6 @@
   --soft: #f6f5f9;
 
   min-height: 100dvh;
-  background: var(--canvas);
   color: var(--ink);
 }
 
@@ -75,6 +74,44 @@
   font-size: clamp(4.5rem, 11vw, 7.5rem);
   line-height: 0.82;
   letter-spacing: -0.045em;
+}
+
+/* Sign-in art: the logo shapes settle in once, one after another. */
+.campus-shape {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: campus-shape-in 900ms var(--ease-out-strong) both;
+  animation-delay: calc(var(--i) * 130ms + 80ms);
+}
+
+@keyframes campus-shape-in {
+  from {
+    opacity: 0;
+    transform: translateY(28px) scale(0.94);
+  }
+}
+
+.campus-fade-in {
+  animation: campus-fade-in 700ms var(--ease-out-strong) both;
+  animation-delay: 120ms;
+}
+
+@keyframes campus-fade-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+
+/* Faint course-code texture behind the LMS sign-in. */
+.campus-code-texture {
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+  line-height: 2.4;
+  letter-spacing: 0.08em;
+  color: rgb(255 255 255 / 0.07);
+  word-spacing: 1.5rem;
+  user-select: none;
 }
 
 .campus-focus {

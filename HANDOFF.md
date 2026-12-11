@@ -1,113 +1,94 @@
 # Backend handoff
 
-## Current demo
+Flask serves the Login Monitor API using the seeded PostgreSQL schema in
+`backend/db/schema.sql`. With `VITE_EVENTS_SOURCE=api`, the React adapters use
+the same-origin `/api` paths. See [README](README.md) for local setup.
 
-Open **Settings → Sign-in blocks** to block or unblock an exact username or IP
-address. **Accounts** links to the form with a username filled in, and the
-sign-in attempt dialog can fill in either target. Demo blocks persist in the
-current browser. The sign-in form denies requests that match either target.
-Use its **Demo source IP** control to test IP blocks. The default test address
-is `192.0.2.10`.
+## Sign-in and sessions
 
-The dashboard's direct routes and **Skip to dashboard** are part of the demo.
-Flask must enforce live access through server-side authentication and authorization.
-
-## Connect Flask
-
-Set `VITE_EVENTS_SOURCE=api` in `frontend/.env.local` and restart Vite. Serve or
-proxy `/api` on the frontend origin. With that setting, the frontend reads and
-writes blocks through Flask and submits sign-in credentials to the sign-in API.
-
-| Method and endpoint | Request | Successful response |
+| Method and path | Request | Successful response |
 | --- | --- | --- |
-| `GET /api/settings/sign-in-blocks` | Admin session | `200` and an array of active block records |
-| `POST /api/settings/sign-in-blocks` | Admin session and `{ "type": "ip", "target": "192.0.2.10" }` | `201` for a new block or `200` for an existing match, with the active record |
-| `DELETE /api/settings/sign-in-blocks/{id}` | Admin session | `204` |
-| `POST /api/auth/sign-in` | `{ "username": "student07", "password": "…" }` | `204` after establishing a server-issued session |
+| POST `/api/auth/sign-in` | `{ "username": "…", "password": "…" }`, admin account | `204` and a session cookie |
+| GET `/api/auth/me` | Admin session | `200` with `{ username, name, role }` |
+| POST `/api/auth/sign-out` | Session cookie | `204` |
+| POST `/api/{system}/sign-in` | `{ "username": "…", "password": "…" }`, student account | `200` with `{ username }` and a session cookie |
+| GET `/api/{system}/me` | Student session for `sis` or `lms` | `200` with the student record |
+| POST `/api/{system}/sign-out` | Session cookie for that system | `204` |
 
-An account block uses `"type": "account"`. Return each active record with a
-string `id`, its canonical `type` and `target`, and an ISO 8601 `createdAt`.
+Campus `{system}` is `sis` or `lms`. The browser carries one Flask-signed
+session at a time. Each successful sign-in replaces it with that system's
+account, role and sign-in event. The cookie is HttpOnly, SameSite=Lax and Secure
+outside debug mode. It expires eight hours after issue. Sign-out clears the
+matching cookie in that browser. Disabling an account also blocks its existing
+session from protected endpoints.
 
-```json
-{
-  "id": "block-42",
-  "type": "account",
-  "target": "student07",
-  "createdAt": "2026-12-11T12:00:00Z"
-}
-```
+Unknown, inactive, wrong-password and wrong-role sign-ins return the same
+generic `401`. Flask verifies an Argon2id dummy hash for unknown usernames.
+A matching account or IP block returns `403` before credential verification.
+The dashboard endpoints return `401` when signed out and `403` when the
+session cannot authorize administrator access. State-changing admin requests,
+including admin sign-in and sign-out, require `X-Requested-With: fetch`.
 
-## Enforce the blocks
+The campus record follows `findStudent()` in
+`frontend/src/data/campusDirectory.js`. It adds `currentSignIn` and
+`previousSignIn`, each with `{ occurred_at, source_ip }` when available.
+Both refer to successful attempts on that system. SIS records come from the
+student, enrollment, course and tuition tables. LMS progress comes from
+enrollments. `recentGrades` is empty until assignment-grade data is available.
+The LMS coursework and announcements still use frontend demo data.
 
-1. Require an authenticated administrator for block management and the other
-   dashboard APIs. Use the application's session and CSRF protection for changes.
-2. Store a unique active `(type, target)` pair. Normalize usernames according
-   to the authentication system. For this demo that means trimming and matching
-   case-insensitively. Parse IPs with Python's `ipaddress` module, canonicalize
-   IPv6 and equivalent IPv4-mapped IPv6 addresses, and accept exact addresses.
-3. At sign-in, resolve the client IP from the server connection or the configured
-   trusted reverse proxy. Normalize both values and check for either active block
-   before issuing a session. Return a generic `401` or `403` for a denied attempt
-   and record the decision internally without logging credentials.
-4. Connect the frontend dashboard guard and Sign out action to server session
-   verification and revocation. A block applies to new sign-ins. Session expiry
-   and revocation govern sessions that were already issued.
+## Dashboard and settings
 
-Verify that an account block applies across IPs, an IP block applies across
-accounts, and removing one block still leaves any other matching block in effect.
-Also verify that non-admins cannot read or modify the block list.
-
-The [README](README.md) contains the detection rule endpoint contract.
-
-## University systems (SIS and LMS)
-
-The portal at `/` links to two monitored systems. Each has one sign-in page and
-one account page. The demo checks credentials against
-`frontend/src/data/campusDirectory.js`, records each attempt in browser storage
-(`frontend/src/api/demoEvents.js`) and merges those attempts into the dashboard
-events, where the detection rule runs on them. All calls go through
-`frontend/src/api/campus.js`, which switches to Flask with `VITE_EVENTS_SOURCE=api`.
-
-`{system}` is `sis` or `lms`.
-
-| Method and endpoint | Request | Responses |
+| Method and path | Request | Successful response |
 | --- | --- | --- |
-| `POST /api/{system}/sign-in` | `{ "username": "student05", "password": "…" }` | `200` and a session cookie; `401` wrong username or password; `403` blocked account or IP |
-| `GET /api/{system}/me` | Session cookie for that system | `200` and the account record; `401` when signed out |
-| `POST /api/{system}/sign-out` | Session cookie | `204` |
+| GET `/api/events` | Optional `limit`, default 500, capped at 2,000 | Newest SIS/LMS events first |
+| GET `/api/accounts` | Admin session | Student records with `username`, `last_sign_in`, `failure_count` and `flagged` |
+| GET `/api/settings/detection-rule` | Admin session | `{ failureThreshold, windowMinutes }` |
+| PATCH `/api/settings/detection-rule` | The same two fields as integers | `200` with the saved rule |
+| GET `/api/settings/sign-in-blocks` | Admin session | Array of active blocks |
+| POST `/api/settings/sign-in-blocks` | `{ "type": "ip", "target": "192.0.2.10" }` or `type: "account"` with a username | `201` for a new block or `200` for an existing match, with the active record |
+| DELETE `/api/settings/sign-in-blocks/{id}` | Admin session | `204` |
 
-Keep `401` identical for an unknown username and a wrong password, so the page
-can't be used to find valid accounts. Record the real reason internally.
+Each event includes `id`, `username`, `source_ip`, `occurred_at`, `result`
+(`success` or `failure`), `system`, `failure_reason` and `flagged`. Flagged
+events also carry a `detection_rule` snapshot. The Activity Feed can show
+triggering failures from the loaded SIS/LMS history. Older rows outside its
+fetch limit and admin attempts are absent from that view.
 
-`GET /api/{system}/me` returns the shape built by `findStudent()` in
-`campusDirectory.js`, plus the two sign-ins shown on the account page:
+The rule defaults to five failures on the same case-insensitive username
+within ten minutes. Its inclusive window counts failures across sign-in
+endpoints. Each flag starts a new count. A successful attempt does not
+reset it. PostgreSQL serializes failures for the same username and records
+the flag and its rule snapshot in the same transaction. Changes apply to
+subsequent attempts. Valid ranges are 2–50 failures and 1–1,440 minutes.
 
-```json
-{
-  "username": "student05",
-  "name": "Salma Tarek",
-  "studentId": "240110248",
-  "currentSignIn": { "occurred_at": "2026-12-11T20:44:00Z", "source_ip": "192.0.2.10" },
-  "previousSignIn": { "occurred_at": "2026-12-11T16:35:00Z", "source_ip": "10.20.12.52" }
-}
-```
+Each block returns a string `id`, canonical `type` and `target`, and ISO
+8601 `createdAt`. Account targets are trimmed and lower-cased. IP targets
+are exact addresses, with IPv4-mapped IPv6 normalized to IPv4. Account and
+IP blocks apply independently to new sign-ins. Removing a block preserves
+its database audit record. The administrator display profile still saves
+to browser storage.
 
-The SIS page also reads `program`, `track`, `level`, `status`, `advisor`, `email`,
-`cumulativeGpa`, `creditsCompleted`, `creditsRequired`, `courses`, `previous`,
-`termGpa` and `tuition`. The LMS page reads `courses`, `progress` and
-`recentGrades`. Its coursework and announcements still come from the frontend
-demo data.
+## Audit and deployment
 
-### Recording attempts
+All three sign-in endpoints write their attempt to `login_events` before
+responding. Passwords are verified in memory. The internal failure reasons
+are `wrong_password`, `unknown_account`, `inactive` and `blocked`.
+CSRF-denied admin sign-ins and rate-limited sign-ins are recorded as
+`blocked`; their HTTP responses are `403` and `429` respectively.
 
-Write every SIS and LMS sign-in attempt to `login_events` before responding, and
-run the detection rule on it. The proposal's table needs two more columns:
+`SIGN_IN_LIMIT` defaults to 20 attempts per IP in a rolling minute across all
+three endpoints. It is shared across workers through PostgreSQL and includes
+denied attempts. A `429` response includes `Retry-After: 60`. API responses
+send `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer` and
+`X-Frame-Options: DENY`. JSON responses and sign-out responses use
+`Cache-Control: no-store`.
 
-| Column | Type | Values |
-| --- | --- | --- |
-| `system` | text, not null | `SIS` or `LMS` |
-| `failure_reason` | text, null on success | `wrong_password`, `unknown_account` or `blocked` |
+Set `SECRET_KEY` and the `DB_*` variables in the environment. `DB_POOL_MAX`
+sets the per-worker connection limit. The default source IP comes from the
+connection. Set `TRUST_PROXY=1` only when Flask is reachable exclusively
+through the trusted proxy that controls the forwarded client address.
 
-`GET /api/events` should return both fields. The event dialog in the dashboard
-shows `failure_reason` when it is present. Never store or log the submitted
-password.
+For the later VM deployment, keep `/api` on the frontend's HTTPS origin and
+point Gunicorn at `backend.wsgi:app`. Flask is ready for local use. VM, Nginx,
+Docker, Kubernetes and hybrid deployment are future stages.

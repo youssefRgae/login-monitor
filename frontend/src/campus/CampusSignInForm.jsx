@@ -3,10 +3,7 @@ import { ArrowBigUp, Eye, EyeOff, LoaderCircle } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router'
 import { Field } from '../components/Field.jsx'
-import { DEMO_PASSWORD } from '../data/campusDirectory.js'
-import { readDemoSourceIp, saveDemoSourceIp, signInToSystem } from '../api/campus.js'
-import { usesSyntheticData } from '../api/events.js'
-import { normalizeBlockTarget } from '../lib/signInBlocks.js'
+import { readDemoSourceIp, signInToSystem } from '../api/campus.js'
 
 const MESSAGES = {
   credentials: 'The username or password is incorrect.',
@@ -15,7 +12,6 @@ const MESSAGES = {
 
 export function CampusSignInForm({ system, systemName }) {
   const [values, setValues] = useState({ username: '', password: '' })
-  const [sourceIp, setSourceIp] = useState(readDemoSourceIp)
   const [message, setMessage] = useState('')
   const [showPassword, setShowPassword] = useState(false)
   const [attempted, setAttempted] = useState(false)
@@ -25,8 +21,6 @@ export function CampusSignInForm({ system, systemName }) {
   const queryClient = useQueryClient()
   const usernameRef = useRef(null)
   const passwordRef = useRef(null)
-  const sourceField = useRef(null)
-  const demoOptions = useRef(null)
   const request = useRef(null)
 
   useEffect(() => () => request.current?.abort(), [])
@@ -51,19 +45,13 @@ export function CampusSignInForm({ system, systemName }) {
 
     if (errors.username) return usernameRef.current?.focus()
     if (errors.password) return passwordRef.current?.focus()
-    if (usesSyntheticData && !normalizeBlockTarget('ip', sourceIp)) {
-      demoOptions.current.open = true
-      setMessage('Enter a valid demo source IP address.')
-      return sourceField.current?.focus()
-    }
 
     setChecking(true)
-    if (usesSyntheticData) saveDemoSourceIp(sourceIp)
     const controller = new AbortController()
     request.current = controller
 
     try {
-      const result = await signInToSystem({ system, ...values, sourceIp, signal: controller.signal })
+      const result = await signInToSystem({ system, ...values, sourceIp: readDemoSourceIp(), signal: controller.signal })
       if (controller.signal.aborted) return
       if (result.ok) {
         await queryClient.invalidateQueries({ queryKey: ['campus-account', system] })
@@ -156,30 +144,6 @@ export function CampusSignInForm({ system, systemName }) {
         ) : 'Sign in'}
       </button>
 
-      {usesSyntheticData && (
-        <details ref={demoOptions} className="rounded-[10px] bg-[var(--soft)] px-3.5 py-2.5 text-sm text-ink-muted">
-          <summary className="cursor-pointer rounded-sm font-medium text-ink campus-focus">Demo accounts</summary>
-          <div className="space-y-4 pt-3">
-            <p className="leading-relaxed">
-              Use <span className="font-mono text-ink">student01</span> to <span className="font-mono text-ink">student28</span> with the password{' '}
-              <span className="font-mono text-ink">{DEMO_PASSWORD}</span>. Every attempt, right or wrong, appears in Login Monitor.
-            </p>
-            <Field
-              id={`${system}-source-ip`}
-              name="sourceIp"
-              label="Source IP address"
-              type="text"
-              inputRef={sourceField}
-              value={sourceIp}
-              onChange={(event) => setSourceIp(event.target.value)}
-              autoComplete="off"
-              autoCapitalize="none"
-              spellCheck={false}
-              hint="The demo can’t see your real IP. Change it to test IP blocks."
-            />
-          </div>
-        </details>
-      )}
     </form>
   )
 }
