@@ -1,0 +1,5 @@
+# Direct backend dependencies. After editing, regenerate requirements.txt (see README).
+flask~=3.1.0
+psycopg[binary]~=3.2
+argon2-cffi
+python-dotenv

@@ -1,0 +1,5 @@
+# Keep LF in the repo so files also work on the Ubuntu VMs and in containers.
+* text=auto eol=lf
+*.png binary
+*.jpg binary
+*.bat text eol=crlf

@@ -1,0 +1,3 @@
+# Linux deployment only: Gunicorn does not run on Windows.
+-r requirements.in
+gunicorn
