@@ -1,0 +1,18 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: login-monitor-config
+  namespace: login-monitor-hybrid
+data:
+  DB_HOST: "192.168.186.20"
+  DB_PORT: "5432"
+  DB_NAME: "login_monitor"
+  DB_USER: "login_monitor_app"
+  TRUST_PROXY: "1"
+  SESSION_COOKIE_SECURE: "0"
+  DB_POOL_MAX: "8"
+  SIGN_IN_LIMIT: "20"
+  ACADEMIC_CURRENT_TERM: "Fall 2026"
+  ACADEMIC_PREVIOUS_TERM: "Spring 2026"
+  PGSSLMODE: "require"
+  PGSSLCERTMODE: "disable"
