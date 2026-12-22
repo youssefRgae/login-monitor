@@ -30,7 +30,70 @@ Use an isolated lab network and synthetic data. Replace the lab IPs consistently
 
 ## 1. Virtual machines
 
-Use two Ubuntu VMs with a private interface and a separate internet connection. The lab used Ubuntu 26.04, Python 3.14, Node.js 22.12+ and PostgreSQL 18. Assign 192.168.186.10 to cloud-server-01 and 192.168.186.20 to cloud-server-02. Verify the private IPs with `ip -br addr` after reboot.
+Use two Ubuntu VMs with a private interface and a separate internet connection. The lab used Ubuntu 26.04, Python 3.14, Node.js 22.12+ and PostgreSQL 18. Assign 192.168.186.10 to cloud-server-01 and 192.168.186.20 to cloud-server-02. Follow the static IP steps below so the addresses survive a reboot.
+
+### Static private IPs that survive a reboot
+
+Run these steps on both VMs. The lab VMs use NetworkManager, with ens33 for NAT and ens37 for the private network. On Ubuntu 26.04 the early boot image can request a DHCP address for ens37 before NetworkManager applies the static one, so the VM comes back with the wrong private IP.
+
+1. Find the profile name of ens37, then make it static. Use 192.168.186.20/24 on cloud-server-02.
+
+```bash
+nmcli connection show
+PROFILE="Wired connection 1"
+sudo nmcli connection modify "$PROFILE" connection.interface-name ens37 \
+  ipv4.method manual ipv4.addresses 192.168.186.10/24 ipv4.may-fail no \
+  connection.autoconnect yes connection.autoconnect-priority 100
+```
+
+2. Stop systemd-networkd from managing ens37.
+
+```bash
+sudo tee /etc/systemd/network/05-ens37-unmanaged.network >/dev/null <<'CONF'
+[Match]
+Name=ens37
+
+[Link]
+Unmanaged=yes
+CONF
+sudo networkctl reload
+sudo nmcli connection up "$PROFILE"
+```
+
+3. Remove early networking from the boot image. Do this only on a VM that boots from a local disk. Take a VM snapshot first, check that the host has free disk space, and keep a copy of the current image.
+
+```bash
+KERNEL="$(uname -r)"
+sudo cp -a "/boot/initrd.img-$KERNEL" "/root/initrd.img-$KERNEL.backup"
+echo 'omit_dracutmodules+=" dyn-netconf systemd-networkd "' | \
+  sudo tee /etc/dracut.conf.d/10-no-early-network.conf
+sudo dracut --force "/boot/initrd.img-$KERNEL" "$KERNEL"
+sudo lsinitrd -m "/boot/initrd.img-$KERNEL" | grep -E 'dyn-netconf|systemd-networkd|lvm'
+```
+
+The last command must not list dyn-netconf or systemd-networkd. If the root disk uses LVM, it must still list lvm. Do not reboot until both are true.
+
+4. After PostgreSQL is installed on cloud-server-02, make it wait for the network. Otherwise it can start before 192.168.186.20 exists and listen only on 127.0.0.1.
+
+```bash
+sudo systemctl enable NetworkManager-wait-online.service
+sudo install -d /etc/systemd/system/postgresql@18-main.service.d
+sudo tee /etc/systemd/system/postgresql@18-main.service.d/network-online.conf >/dev/null <<'CONF'
+[Unit]
+Wants=network-online.target
+After=network-online.target
+CONF
+sudo systemctl daemon-reload
+```
+
+5. Reboot one VM at a time and check the result.
+
+```bash
+ip -br addr show ens37
+nmcli -f NAME,DEVICE connection show --active
+sudo ss -lntp | grep 5432        # cloud-server-02 only
+curl -fsS http://192.168.186.10/readyz   # after both VMs are installed
+```
 
 ### Database VM
 
